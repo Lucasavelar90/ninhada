@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle da Ninhada (Corgi Edition)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* ESTILO (CSS) */
+        :root { --primary-color: #F47B20; --bg-color: #fcece4; --text-color: #555; --success-color: #2ecc71; --warning-color: #f1c40f; --danger-color: #e74c3c; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; color: var(--text-color); }
+        header { background-color: var(--primary-color); color: white; padding: 20px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        h1 { margin: 0; font-size: 1.2rem; font-weight: 500; }
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; padding-bottom: 80px; }
+        
+        /* FILTROS */
+        .filter-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; background: rgba(255,255,255,0.5); padding: 10px; border-radius: 8px; }
+        .filter-bar label { font-size: 0.9rem; font-weight: bold; color: var(--primary-color); }
+        .filter-select { padding: 8px; border-radius: 6px; border: 1px solid #ddd; background: white; color: #555; font-size: 0.9rem; flex: 1; margin-left: 10px;}
+
+        .puppy-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; display: flex; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer; transition: transform 0.2s; position: relative; overflow: visible; }
+        .puppy-card:active { transform: scale(0.98); }
+        
+        .img-wrapper { position: relative; width: 60px; height: 60px; margin-right: 15px; }
+        .puppy-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 3px solid var(--primary-color); background-color: #eee; cursor: zoom-in; }
+        .fed-indicator { position: absolute; top: -5px; right: -5px; background-color: var(--success-color); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 10; }
+        
+        .puppy-info { flex: 1; }
+        /* Novos estilos para info detalhada */
+        .info-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+        .info-row-bottom { display: flex; align-items: center; gap: 8px; }
+        
+        .puppy-name { font-weight: bold; font-size: 1.0rem; color: #333; }
+        .feed-time { font-size: 0.85rem; color: #666; display: flex; align-items: center; gap: 4px; }
+        .current-weight { font-size: 1.2rem; font-weight: 800; color: #333; }
+
+        .status-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; color: white; font-size: 0.75rem; font-weight: bold; }
+        .bg-good { background-color: var(--success-color); }
+        .bg-warning { background-color: var(--warning-color); color: #333; }
+        .bg-danger { background-color: var(--danger-color); }
+        .bg-neutral { background-color: #95a5a6; }
+        
+        .details-panel { display: none; background: #fff; border-radius: 0 0 12px 12px; padding: 15px; margin-top: -15px; margin-bottom: 15px; border-top: 1px solid #f0f0f0; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
+        .chart-container { margin: 20px 0; height: 200px; width: 100%; }
+        .analysis-box { background-color: #f8f9fa; border-left: 4px solid var(--primary-color); padding: 10px; margin: 10px 0; font-size: 0.9rem; }
+        
+        .action-buttons { display: flex; gap: 10px; margin-top: 10px; margin-bottom: 10px; flex-wrap: wrap;}
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; font-size: 1rem; min-width: 100px; }
+        .btn-feed { background-color: var(--primary-color); }
+        .btn-weight { background-color: #3498db; }
+        .btn-edit-photo { background-color: #95a5a6; color: white; flex: 0 0 100%; margin-top: 5px; font-size: 0.9rem; padding: 8px; }
+
+        details { border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px; }
+        summary { cursor: pointer; font-weight: bold; color: var(--primary-color); outline: none; margin-bottom: 10px; }
+        .history-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .history-table th { text-align: left; color: #999; font-weight: normal; border-bottom: 1px solid #ddd; padding: 5px;}
+        .history-table td { padding: 8px 5px; border-bottom: 1px solid #f5f5f5; }
+        .val-weight { font-weight: bold; color: #333; }
+        .type-feed { color: var(--primary-color); }
+        
+        .fab { position: fixed; bottom: 20px; right: 20px; background-color: var(--primary-color); color: white; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; border: none; z-index: 200; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 85%; max-width: 350px; }
+        .modal-photo-content { background: transparent; padding: 0; max-width: 90%; max-height: 90%; display: flex; justify-content: center; align-items: center; }
+        .modal-photo-content img { max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Ninhada da Yuka 🐾</h1>
+    </header>
+
+    <div class="container">
+        <div class="filter-bar">
+            <label>Ordenar por:</label>
+            <select id="sortSelect" class="filter-select" onchange="renderPuppyList()">
+                <option value="created">Nascimento</option>
+                <option value="name" selected>Nome (A-Z)</option>
+                <option value="weightDesc">Mais Pesado</option>
+                <option value="weightAsc">Mais Leve</option>
+            </select>
+        </div>
+
+        <div id="puppyList">
+            <p style="text-align: center; color: #999; margin-top: 50px;">Carregando...</p>
+        </div>
+    </div>
+
+    <button class="fab" onclick="openAddModal()">+</button>
+
+    <div id="modalAdd" class="modal">
+        <div class="modal-content">
+            <h3>Novo Filhote</h3>
+            <input type="text" id="newPuppyName" placeholder="Nome (ex: Macho 1)">
+            <label style="font-size: 12px; color: #666;">Foto:</label>
+            <input type="file" id="newPuppyPhoto" accept="image/*">
+            <button class="btn btn-feed" id="btnSavePuppy" onclick="savePuppy()">Salvar</button>
+            <button class="btn" style="background:#ccc; margin-top:10px;" onclick="closeModals()">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modalEvent" class="modal">
+        <div class="modal-content">
+            <h3 id="eventTitle">Registrar</h3>
+            <input type="hidden" id="selectedPuppyId">
+            <input type="hidden" id="eventType">
+            <div id="weightInputContainer" style="display:none;">
+                <input type="number" id="weightValue" placeholder="Peso em gramas (ex: 450)" inputmode="numeric">
+            </div>
+            <div id="feedInputContainer" style="display:none;">
+                <p>Confirmar mamada agora?</p>
+            </div>
+            <button class="btn btn-feed" onclick="saveEvent()">Confirmar</button>
+            <button class="btn" style="background:#ccc; margin-top:10px;" onclick="closeModals()">Cancelar</button>
+        </div>
+    </div>
+
+    <div id="modalPhoto" class="modal" onclick="closeModals()">
+        <div class="modal-photo-content">
+            <img id="enlargedPhoto" src="">
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, doc, updateDoc, arrayUnion, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAK1eRjQ1aCq95Yvwr91TWy0c045z-iw2w",
+            authDomain: "painel-levetit.firebaseapp.com",
+            projectId: "painel-levetit",
+            storageBucket: "painel-levetit.firebasestorage.app",
+            messagingSenderId: "171493226615",
+            appId: "1:171493226615:web:43c781b21ef2846a652e72"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let allPuppiesData = [];
+
+        // --- Helpers ---
+        window.openAddModal = () => document.getElementById('modalAdd').style.display = 'flex';
+        window.openPhotoModal = (url) => {
+            document.getElementById('enlargedPhoto').src = url;
+            document.getElementById('modalPhoto').style.display = 'flex';
+        };
+        window.closeModals = () => {
+            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+            document.getElementById('newPuppyName').value = '';
+            document.getElementById('newPuppyPhoto').value = '';
+            document.getElementById('weightValue').value = '';
+        };
+
+        const fileToBase64 = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = error => reject(error);
+        });
+
+        const charts = {};
+
+        // 1. Salvar
+        window.savePuppy = async () => {
+            const name = document.getElementById('newPuppyName').value;
+            const photoInput = document.getElementById('newPuppyPhoto').files[0];
+            if (!name) return alert("Dê um nome!");
+            let photoUrl = "https://cdn-icons-png.flaticon.com/512/616/616408.png";
+            if (photoInput) {
+                try { photoUrl = await fileToBase64(photoInput); } catch(e) { return alert("Erro na foto"); }
+            }
+            try {
+                await addDoc(collection(db, "puppies"), {
+                    name: name, photo: photoUrl, createdAt: new Date(), history: []
+                });
+                closeModals();
+            } catch (e) { alert("Erro: " + e.message); }
+        };
+
+        // 2. Atualizar Foto
+        window.updatePuppyPhoto = async (id, inputElement) => {
+            const file = inputElement.files[0];
+            if (!file) return;
+            inputElement.previousElementSibling.innerText = "Salvando...";
+            try {
+                const newPhotoUrl = await fileToBase64(file);
+                await updateDoc(doc(db, "puppies", id), { photo: newPhotoUrl });
+            } catch (e) {
+                alert("Erro: " + e.message);
+                inputElement.previousElementSibling.innerText = "📷 Trocar Foto";
+            }
+        };
+
+        // 3. RECUPERAR DADOS
+        const q = query(collection(db, "puppies"), orderBy("createdAt", "asc"));
+
+        onSnapshot(q, (snapshot) => {
+            allPuppiesData = [];
+            snapshot.forEach(docSnap => {
+                allPuppiesData.push({ id: docSnap.id, ...docSnap.data() });
+            });
+            renderPuppyList();
+        });
+
+        // 4. RENDERIZAR
+        window.renderPuppyList = () => {
+            const listDiv = document.getElementById('puppyList');
+            const sortType = document.getElementById('sortSelect').value;
+            listDiv.innerHTML = "";
+
+            let sortedData = [...allPuppiesData];
+
+            const getLastWeight = (puppy) => {
+                const weights = (puppy.history || []).filter(h => h.type === 'weight');
+                return weights.length > 0 ? weights[weights.length - 1].value : 0;
+            };
+
+            if (sortType === 'name') sortedData.sort((a, b) => a.name.localeCompare(b.name));
+            else if (sortType === 'weightDesc') sortedData.sort((a, b) => getLastWeight(b) - getLastWeight(a));
+            else if (sortType === 'weightAsc') sortedData.sort((a, b) => getLastWeight(a) - getLastWeight(b));
+
+            sortedData.forEach(puppy => {
+                const id = puppy.id;
+                const safeHistory = puppy.history || [];
+
+                // Lógica Mamada (Com horário formatado)
+                const feedingEvents = safeHistory.filter(h => h.type === 'feeding');
+                let isRecentlyFed = false;
+                let lastFeedText = "--:--";
+
+                if (feedingEvents.length > 0) {
+                    const lastFeed = feedingEvents[feedingEvents.length - 1];
+                    const feedDate = new Date(lastFeed.date.seconds * 1000);
+                    
+                    // Horário Formatado (Ex: 14:30)
+                    lastFeedText = feedDate.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+                    
+                    // Verifica 30 min para o check verde
+                    const diffMinutes = (new Date() - feedDate) / 1000 / 60;
+                    if (diffMinutes < 30) isRecentlyFed = true;
+                }
+
+                // Lógica Peso (Com valor atual)
+                const weights = safeHistory.filter(h => h.type === 'weight');
+                let statusBadge = '<span class="status-badge bg-neutral">--</span>';
+                let analysisText = "Registre dois pesos para ver análise.";
+                let lastWeight = 0;
+
+                if (weights.length > 0) {
+                    lastWeight = weights[weights.length - 1].value;
+                    if (weights.length >= 2) {
+                        const prevWeight = weights[weights.length - 2].value;
+                        const gain = lastWeight - prevWeight;
+                        const percent = ((gain / prevWeight) * 100).toFixed(1);
+                        if (gain < 0) {
+                            statusBadge = `<span class="status-badge bg-danger">-${Math.abs(gain)}g (${percent}%)</span>`;
+                            analysisText = `🚨 <b>Atenção:</b> Perdeu peso.`;
+                        } else if (percent < 2) {
+                            statusBadge = `<span class="status-badge bg-warning">+${gain}g (${percent}%)</span>`;
+                            analysisText = `⚠️ Ganho baixo.`;
+                        } else {
+                            statusBadge = `<span class="status-badge bg-good">+${gain}g (${percent}%)</span>`;
+                            analysisText = `✅ Ótimo ganho.`;
+                        }
+                    } else {
+                        statusBadge = `<span class="status-badge bg-neutral">Inicial</span>`;
+                    }
+                }
+
+                const displayWeight = lastWeight > 0 ? `${lastWeight}g` : '--';
+
+                const sortedHistory = safeHistory.slice().sort((a, b) => b.date.seconds - a.date.seconds);
+                const historyRows = sortedHistory.map(h => {
+                    const d = new Date(h.date.seconds * 1000);
+                    const dateStr = d.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'});
+                    const timeStr = d.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
+                    const typeIcon = h.type === 'feeding' ? '<span class="type-feed">🍼 Mamada</span>' : '⚖️ Peso';
+                    const valueStr = h.type === 'weight' ? `<span class="val-weight">${h.value}g</span>` : '-';
+                    return `<tr><td>${dateStr} <small>${timeStr}</small></td><td>${typeIcon}</td><td>${valueStr}</td></tr>`;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.innerHTML = `
+                    <div class="puppy-card" onclick="toggleDetails('${id}')">
+                        <div class="img-wrapper">
+                            <img src="${puppy.photo}" class="puppy-img" onclick="event.stopPropagation(); openPhotoModal('${puppy.photo}')">
+                            ${isRecentlyFed ? '<div class="fed-indicator">✔</div>' : ''}
+                        </div>
+                        <div class="puppy-info">
+                            <div class="info-row-top">
+                                <span class="puppy-name">${puppy.name}</span>
+                                <span class="feed-time">🍼 ${lastFeedText}</span>
+                            </div>
+                            <div class="info-row-bottom">
+                                <span class="current-weight">${displayWeight}</span>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        <div style="font-size:20px; color:#ccc; margin-left:10px;">⌄</div>
+                    </div>
+                    
+                    <div id="details-${id}" class="details-panel">
+                        <div class="analysis-box">${analysisText}</div>
+                        <div class="chart-container"><canvas id="chart-${id}"></canvas></div>
+                        <div class="action-buttons">
+                            <button class="btn btn-feed" onclick="openEventModal('${id}', 'feeding')">🍼 Mamou</button>
+                            <button class="btn btn-weight" onclick="openEventModal('${id}', 'weight')">⚖️ Pesar</button>
+                            <button class="btn btn-edit-photo" onclick="document.getElementById('edit-photo-${id}').click()">📷 Trocar Foto</button>
+                            <input type="file" id="edit-photo-${id}" style="display:none" accept="image/*" onchange="updatePuppyPhoto('${id}', this)">
+                        </div>
+                        <details>
+                            <summary>Ver Histórico Completo</summary>
+                            <table class="history-table">
+                                <thead><tr><th>Data/Hora</th><th>Evento</th><th>Valor</th></tr></thead>
+                                <tbody>${historyRows.length > 0 ? historyRows : '<tr><td colspan="3" style="text-align:center">Sem registros</td></tr>'}</tbody>
+                            </table>
+                        </details>
+                    </div>
+                `;
+                listDiv.appendChild(card);
+
+                if (weights.length > 0) setTimeout(() => renderChart(id, weights), 100);
+            });
+        };
+
+        // 5. Gráficos
+        function renderChart(id, weights) {
+            const ctx = document.getElementById(`chart-${id}`);
+            if (!ctx) return;
+            if (charts[id]) charts[id].destroy();
+            const labels = weights.map(w => { const d = new Date(w.date.seconds * 1000); return `${d.getDate()}/${d.getMonth()+1}`; });
+            const dataValues = weights.map(w => w.value);
+            charts[id] = new Chart(ctx, {
+                type: 'line',
+                data: { labels: labels, datasets: [{ label: 'Peso (g)', data: dataValues, borderColor: '#F47B20', backgroundColor: 'rgba(244, 123, 32, 0.1)', borderWidth: 3, pointRadius: 5, pointBackgroundColor: '#fff', pointBorderColor: '#F47B20', fill: true, tension: 0.3 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: false } } }
+            });
+        }
+
+        // 6. UI Controles
+        window.toggleDetails = (id) => {
+            const el = document.getElementById(`details-${id}`);
+            const isHidden = getComputedStyle(el).display === "none";
+            document.querySelectorAll('.details-panel').forEach(d => d.style.display = 'none');
+            if (isHidden) el.style.display = "block";
+        };
+
+        window.openEventModal = (id, type) => {
+            document.getElementById('modalEvent').style.display = 'flex';
+            document.getElementById('selectedPuppyId').value = id;
+            document.getElementById('eventType').value = type;
+            const wInput = document.getElementById('weightInputContainer');
+            const fInput = document.getElementById('feedInputContainer');
+            if (type === 'weight') {
+                document.getElementById('eventTitle').innerText = "Registrar Peso";
+                wInput.style.display = 'block';
+                fInput.style.display = 'none';
+                document.getElementById('weightValue').focus();
+            } else {
+                document.getElementById('eventTitle').innerText = "Registrar Mamada";
+                wInput.style.display = 'none';
+                fInput.style.display = 'block';
+            }
+        };
+
+        window.saveEvent = async () => {
+            const id = document.getElementById('selectedPuppyId').value;
+            const type = document.getElementById('eventType').value;
+            const weightVal = document.getElementById('weightValue').value;
+            let eventData = { type: type, date: new Date() };
+            if (type === 'weight') {
+                if (!weightVal) return alert("Digite o peso!");
+                eventData.value = parseFloat(weightVal);
+            }
+            try {
+                await updateDoc(doc(db, "puppies", id), { history: arrayUnion(eventData) });
+                closeModals();
+            } catch (e) { alert("Erro: " + e.message); }
+        };
+    </script>
+</body>
+</html>
