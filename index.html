@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Controle da Ninhada (Corgi Edition)</title>
-    <link rel="icon" type="image/png" href="icon.png">
-    <link rel="apple-touch-icon" href="icon.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
     <style>
         /* ESTILO (CSS) */
         :root { --primary-color: #F47B20; --bg-color: #fcece4; --text-color: #555; --success-color: #2ecc71; --warning-color: #f1c40f; --danger-color: #e74c3c; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); margin: 0; padding: 0; color: var(--text-color); }
-        header { background-color: var(--primary-color); color: white; padding: 20px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; }
+        
+        header { background-color: var(--primary-color); color: white; padding: 20px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 100; display: flex; justify-content: center; align-items: center; gap: 10px; }
         h1 { margin: 0; font-size: 1.2rem; font-weight: 500; }
+        .btn-guide-header { background: rgba(255,255,255,0.2); border: none; border-radius: 50%; width: 35px; height: 35px; color: white; font-size: 1.2rem; cursor: pointer; display: flex; justify-content: center; align-items: center; }
+        
         .container { max-width: 600px; margin: 0 auto; padding: 20px; padding-bottom: 80px; }
         
         /* FILTROS */
@@ -30,7 +30,6 @@
         .fed-indicator { position: absolute; top: -5px; right: -5px; background-color: var(--success-color); color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.2); z-index: 10; }
         
         .puppy-info { flex: 1; }
-        /* Novos estilos para info detalhada */
         .info-row-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
         .info-row-bottom { display: flex; align-items: center; gap: 8px; }
         
@@ -46,7 +45,7 @@
         
         .details-panel { display: none; background: #fff; border-radius: 0 0 12px 12px; padding: 15px; margin-top: -15px; margin-bottom: 15px; border-top: 1px solid #f0f0f0; box-shadow: 0 4px 8px rgba(0,0,0,0.05); }
         .chart-container { margin: 20px 0; height: 200px; width: 100%; }
-        .analysis-box { background-color: #f8f9fa; border-left: 4px solid var(--primary-color); padding: 10px; margin: 10px 0; font-size: 0.9rem; }
+        .analysis-box { background-color: #f8f9fa; border-left: 4px solid var(--primary-color); padding: 10px; margin: 10px 0; font-size: 0.9rem; border-radius: 6px;}
         
         .action-buttons { display: flex; gap: 10px; margin-top: 10px; margin-bottom: 10px; flex-wrap: wrap;}
         .btn { flex: 1; padding: 12px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; font-size: 1rem; min-width: 100px; }
@@ -65,16 +64,23 @@
         .fab { position: fixed; bottom: 20px; right: 20px; background-color: var(--primary-color); color: white; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.3); cursor: pointer; border: none; z-index: 200; }
         
         .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); align-items: center; justify-content: center; z-index: 1000; }
-        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 85%; max-width: 350px; }
+        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 85%; max-width: 350px; max-height: 85vh; overflow-y: auto; }
         .modal-photo-content { background: transparent; padding: 0; max-width: 90%; max-height: 90%; display: flex; justify-content: center; align-items: center; }
         .modal-photo-content img { max-width: 100%; max-height: 80vh; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.5); }
         input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; font-size: 1rem; }
+        
+        /* Estilos do Guia */
+        .guide-topic { margin-bottom: 15px; }
+        .guide-topic h4 { margin: 0 0 5px 0; color: var(--primary-color); font-size: 1rem;}
+        .guide-topic p { margin: 0; font-size: 0.9rem; color: #555; line-height: 1.4; }
+        .guide-topic ul { margin: 5px 0 0 0; padding-left: 20px; font-size: 0.9rem; color: #555;}
     </style>
 </head>
 <body>
 
     <header>
         <h1>Ninhada da Yuka 🐾</h1>
+        <button class="btn-guide-header" onclick="openGuideModal()" title="Guia Rápido">📖</button>
     </header>
 
     <div class="container">
@@ -82,7 +88,7 @@
             <label>Ordenar por:</label>
             <select id="sortSelect" class="filter-select" onchange="renderPuppyList()">
                 <option value="created">Nascimento</option>
-                <option value="name" selected>Nome (A-Z)</option>
+                <option value="name">Nome (A-Z)</option>
                 <option value="weightDesc">Mais Pesado</option>
                 <option value="weightAsc">Mais Leve</option>
             </select>
@@ -94,6 +100,38 @@
     </div>
 
     <button class="fab" onclick="openAddModal()">+</button>
+
+    <div id="modalGuide" class="modal">
+        <div class="modal-content">
+            <h3 style="text-align: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0;">📖 Guia Prático</h3>
+            
+            <div class="guide-topic">
+                <h4>🎯 A Meta de Ouro</h4>
+                <p>O ganho diário esperado é entre <strong>5% e 10%</strong>. O ideal é que o filhote dobre o peso de nascimento entre o 7º e o 10º dia de vida.</p>
+            </div>
+
+            <div class="guide-topic">
+                <h4>🚨 Sinais de Alerta</h4>
+                <ul>
+                    <li>Perda de peso após as primeiras 24h de vida.</li>
+                    <li>Estagnação (nenhum ganho) por 2 dias seguidos.</li>
+                    <li>Filhote chorando constantemente e inquieto.</li>
+                </ul>
+            </div>
+
+            <div class="guide-topic">
+                <h4>💡 Antes da Mamadeira: O Rodízio</h4>
+                <p>Se um filhote estiver ganhando pouco peso (abaixo de 5%):</p>
+                <ol style="margin-top: 5px; padding-left: 20px; font-size: 0.9rem; color: #555;">
+                    <li>Afaste temporariamente os irmãos maiores e mais gordinhos.</li>
+                    <li>Coloque o filhote menor <strong>sozinho nas tetas inguinais</strong> (as de trás, que têm mais fluxo de leite).</li>
+                    <li>Deixe-o mamar com exclusividade por 15 minutos antes de devolver os outros.</li>
+                </ol>
+            </div>
+
+            <button class="btn" style="background:#ccc; margin-top:15px; width: 100%;" onclick="closeModals()">Fechar Guia</button>
+        </div>
+    </div>
 
     <div id="modalAdd" class="modal">
         <div class="modal-content">
@@ -148,10 +186,13 @@
 
         // --- Helpers ---
         window.openAddModal = () => document.getElementById('modalAdd').style.display = 'flex';
+        window.openGuideModal = () => document.getElementById('modalGuide').style.display = 'flex';
+        
         window.openPhotoModal = (url) => {
             document.getElementById('enlargedPhoto').src = url;
             document.getElementById('modalPhoto').style.display = 'flex';
         };
+        
         window.closeModals = () => {
             document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
             document.getElementById('newPuppyName').value = '';
@@ -231,7 +272,7 @@
                 const id = puppy.id;
                 const safeHistory = puppy.history || [];
 
-                // Lógica Mamada (Com horário formatado)
+                // Lógica Mamada
                 const feedingEvents = safeHistory.filter(h => h.type === 'feeding');
                 let isRecentlyFed = false;
                 let lastFeedText = "--:--";
@@ -239,16 +280,13 @@
                 if (feedingEvents.length > 0) {
                     const lastFeed = feedingEvents[feedingEvents.length - 1];
                     const feedDate = new Date(lastFeed.date.seconds * 1000);
-                    
-                    // Horário Formatado (Ex: 14:30)
                     lastFeedText = feedDate.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'});
                     
-                    // Verifica 30 min para o check verde
                     const diffMinutes = (new Date() - feedDate) / 1000 / 60;
                     if (diffMinutes < 30) isRecentlyFed = true;
                 }
 
-                // Lógica Peso (Com valor atual)
+                // Lógica Peso e Diretrizes Integradas
                 const weights = safeHistory.filter(h => h.type === 'weight');
                 let statusBadge = '<span class="status-badge bg-neutral">--</span>';
                 let analysisText = "Registre dois pesos para ver análise.";
@@ -260,15 +298,20 @@
                         const prevWeight = weights[weights.length - 2].value;
                         const gain = lastWeight - prevWeight;
                         const percent = ((gain / prevWeight) * 100).toFixed(1);
+                        
+                        // CÁLCULO ATUALIZADO COM DIRETRIZES
                         if (gain < 0) {
                             statusBadge = `<span class="status-badge bg-danger">-${Math.abs(gain)}g (${percent}%)</span>`;
-                            analysisText = `🚨 <b>Atenção:</b> Perdeu peso.`;
-                        } else if (percent < 2) {
+                            analysisText = `🚨 <b>Alerta:</b> Perdeu peso. Risco alto! Fique de olho na mamada.`;
+                        } else if (percent < 5) {
                             statusBadge = `<span class="status-badge bg-warning">+${gain}g (${percent}%)</span>`;
-                            analysisText = `⚠️ Ganho baixo.`;
+                            analysisText = `⚠️ <b>Ganho crítico (${percent}%).</b> Tente fazer o rodízio e colocá-lo nas tetas de trás.`;
+                        } else if (percent < 10) {
+                            statusBadge = `<span class="status-badge" style="background-color: #3498db; color: white;">+${gain}g (${percent}%)</span>`;
+                            analysisText = `👍 <b>Bom (${percent}%).</b> Mas lembre-se: a meta ideal de ouro é 10% ao dia.`;
                         } else {
                             statusBadge = `<span class="status-badge bg-good">+${gain}g (${percent}%)</span>`;
-                            analysisText = `✅ Ótimo ganho.`;
+                            analysisText = `✅ <b>Excelente!</b> Bateu a meta ideal de 10%.`;
                         }
                     } else {
                         statusBadge = `<span class="status-badge bg-neutral">Inicial</span>`;
